@@ -1,0 +1,5 @@
+# fnpack 构建时会往 fpk/app/server/ 里塞前端 dist + 后端源码,那是构建产物
+fpk/app/server/
+
+# 打出的 fpk 包也不入库,产物挂到 Release 附件
+*.fpk
