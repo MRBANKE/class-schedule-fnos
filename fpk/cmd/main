@@ -1,0 +1,91 @@
+#!/bin/bash
+# 课程表看板 · 服务生命周期脚本
+# 参考飞牛 fnOS Native 应用规范。
+
+LOG_FILE="${TRIM_PKGVAR}/service.log"
+PID_FILE="${TRIM_PKGVAR}/service.pid"
+
+# Node.js 运行时:来自 manifest 里的 install_dep_apps=nodejs_v22
+export PATH="/var/apps/nodejs_v22/target/bin:$PATH"
+
+# 应用代码目录(打包时 CI 把 server/*.mjs 和 dist/ 复制到这里)
+APP_ROOT="${TRIM_APPDEST}/server"
+
+# 服务器需要的环境变量,和 Docker 版对齐
+export NODE_ENV="production"
+export HOST="0.0.0.0"
+export PORT="${TRIM_SERVICE_PORT:-21873}"
+export DATA_DIR="${TRIM_PKGVAR}"        # 数据目录:@appdata,卸载保留
+export STATIC_DIR="${APP_ROOT}/dist"    # 前端构建产物
+export TZ="Asia/Shanghai"
+
+log() {
+    printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >> "$LOG_FILE"
+}
+
+is_running() {
+    if [ -f "$PID_FILE" ]; then
+        pid="$(head -n1 "$PID_FILE" | tr -d '[:space:]')"
+        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+            return 0
+        fi
+        rm -f "$PID_FILE"
+    fi
+    return 1
+}
+
+case "$1" in
+    start)
+        if is_running; then
+            log "already running, skip"
+            exit 0
+        fi
+        if [ ! -d "$APP_ROOT" ]; then
+            echo "App directory missing: $APP_ROOT" > "$TRIM_TEMP_LOGFILE"
+            exit 1
+        fi
+        log "starting node server/index.mjs on port $PORT"
+        cd "$APP_ROOT" || exit 1
+        nohup node server/index.mjs >> "$LOG_FILE" 2>&1 &
+        echo $! > "$PID_FILE"
+        # 稍等一下让服务把端口绑好,fnOS 随后会调 status 检查
+        sleep 1
+        if ! is_running; then
+            echo "Service failed to start. Check ${LOG_FILE}." > "$TRIM_TEMP_LOGFILE"
+            exit 1
+        fi
+        ;;
+
+    stop)
+        log "stop requested"
+        if [ ! -f "$PID_FILE" ]; then
+            exit 0
+        fi
+        pid="$(head -n1 "$PID_FILE" | tr -d '[:space:]')"
+        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+            kill -TERM "$pid" 2>/dev/null || true
+            i=0
+            while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 15 ]; do
+                sleep 1
+                i=$((i+1))
+            done
+            if kill -0 "$pid" 2>/dev/null; then
+                log "SIGTERM 超时,发 SIGKILL"
+                kill -KILL "$pid" 2>/dev/null || true
+            fi
+        fi
+        rm -f "$PID_FILE"
+        ;;
+
+    status)
+        if is_running; then
+            exit 0
+        fi
+        exit 3
+        ;;
+
+    *)
+        echo "Unknown command: $1" > "$TRIM_TEMP_LOGFILE"
+        exit 1
+        ;;
+esac
