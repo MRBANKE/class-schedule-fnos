@@ -1,0 +1,104 @@
+# 打 tag(如 v1.0.0)时,自动从源码仓库 MRBANKE/class-schedule 拉取最新代码,
+# 编译前端 + 用 fnpack 打成飞牛 fnOS 原生应用包 `.fpk`,挂到本仓库的 Release 附件。
+#
+# 手动触发时可以指定源码仓库的 tag / 分支(默认 main)。
+name: Build and Publish FPK
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: 'MRBANKE/class-schedule 的分支或 tag(默认 main)'
+        required: false
+        default: 'main'
+
+permissions:
+  contents: write
+
+env:
+  SOURCE_REPO: MRBANKE/class-schedule
+  FNPACK_URL: https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-amd64
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. checkout 本仓库(fpk/ 骨架和这份 workflow 就在这里)
+      - name: Checkout FPK skeleton (this repo)
+        uses: actions/checkout@v4
+        with:
+          path: fnos
+
+      # 2. checkout 源码仓库(默认 main;手动触发时按 inputs 走)
+      - name: Checkout source repo (${{ env.SOURCE_REPO }})
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ github.event.inputs.source_ref || 'main' }}
+          path: source
+
+      # 3. 编译前端(源码仓库自带 npm 脚本)
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: source/package-lock.json
+
+      - name: Install source deps + build frontend
+        working-directory: source
+        run: |
+          npm ci
+          npm run build
+
+      # 4. 下载 fnpack
+      - name: Download fnpack
+        run: |
+          curl -fLsS -o /tmp/fnpack "$FNPACK_URL"
+          chmod +x /tmp/fnpack
+          /tmp/fnpack --help | head -3
+
+      # 5. 把源码里的 server/ 和构建出的 dist/ 塞进 fpk/app/server/
+      #    cmd/main 里的路径:$TRIM_APPDEST/server/{server,dist}
+      - name: Populate fpk/app/server/
+        run: |
+          rm -rf fnos/fpk/app/server
+          mkdir -p fnos/fpk/app/server
+          cp -r source/server fnos/fpk/app/server/server
+          cp -r source/dist   fnos/fpk/app/server/dist
+
+      # 6. tag 触发时,把版本号写进 manifest
+      - name: Stamp version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VERSION="${GITHUB_REF#refs/tags/v}"
+          echo "Setting manifest version = $VERSION"
+          sed -i "s|^version=.*|version=$VERSION|" fnos/fpk/manifest
+          grep '^version=' fnos/fpk/manifest
+
+      # 7. 打包(fnpack 把产物 .fpk 放到"当前 shell 的 cwd",
+      #    所以先 cd 进 fnos/fpk 再跑,产物就落在 fnos/fpk/ 下)
+      - name: Build FPK
+        working-directory: fnos/fpk
+        run: |
+          /tmp/fnpack build
+          ls -lh *.fpk
+
+      # 8a. tag 触发 → 挂到 Release 附件
+      - name: Upload to Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: fnos/fpk/*.fpk
+          fail_on_unmatched_files: true
+
+      # 8b. 手动触发(workflow_dispatch)→ 作为 Artifact 存 30 天
+      - name: Upload as artifact
+        if: '!startsWith(github.ref, ''refs/tags/v'')'
+        uses: actions/upload-artifact@v4
+        with:
+          name: class-schedule-fpk
+          path: fnos/fpk/*.fpk
+          retention-days: 30
