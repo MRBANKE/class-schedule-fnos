@@ -86,6 +86,23 @@ jobs:
           /tmp/fnpack build
           ls -lh *.fpk
 
+      # 7.5 关键修复:fnpack 只把 app/ui 打进 app.tgz(需要装完解包后才能读),
+      #     但飞牛移动端应用中心 / 手机应用市场不解 app.tgz,只读 fpk 外层文件。
+      #     所以再把 app/ui 复制一份到 fpk 顶层 ui/,和 sun-panel 等主流应用的做法一致,
+      #     手机端才能看到应用图标。
+      - name: Repack FPK with top-level ui/ (mobile icon fix)
+        working-directory: fnos/fpk
+        run: |
+          FPK=$(ls *.fpk | head -1)
+          REPACK=/tmp/fpk-repack
+          rm -rf "$REPACK" && mkdir "$REPACK"
+          tar -xzf "$FPK" -C "$REPACK"
+          cp -r app/ui "$REPACK/ui"
+          tar -C "$REPACK" -czf "$FPK" .
+          echo "--- repack 后外层结构 ---"
+          tar -tzf "$FPK" | grep -v '^app.tgz$' | grep -v '^./$' | sort
+          ls -lh "$FPK"
+
       # 8a. tag 触发 → 挂到 Release 附件
       - name: Upload to Release
         if: startsWith(github.ref, 'refs/tags/v')
