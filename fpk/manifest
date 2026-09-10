@@ -1,9 +1,11 @@
 appname=class-schedule
 version=1.0.0
 display_name=课程表
-desc=小学课程表 · 天气 · 备忘 · 展示看板。所有数据保存在本机应用数据目录,家庭内网使用。
+desc=课程表 + 天气 + 备忘 一体化家庭面板,给家里有小学生的家庭准备的日常信息中心。<br><br>✨ 核心功能<br>· 课程表:多学生独立、节次自定义、按周排课、单双周切换、假期自动跳过<br>· 天气:中国天气网数据源,自定义城市,含湿度 / 体感 / 风力 + 5 天预报<br>· 备忘:文字 + 图片 / 视频 / 音频 / 附件,支持定时提醒,大文件流式播放<br>· 展示看板:独立一屏总览,适合平板 / 电视 / 墨水屏常亮显示,支持普通和墨水屏黑白两种主题<br>· 微信分享:每个学生一份独立链接和图标,自动生成图文卡片<br><br>🚀 部署与访问<br>· 默认端口:21873(装的时候可以在向导里改)<br>· 首次访问 http://「NAS-IP」:21873/superadmin 创建管理员账号<br>· 主页地址:http://「NAS-IP」:21873/?id=「学生ID」(日常查看)<br>· 家长后台:http://「NAS-IP」:21873/admin?id=「学生ID」(免密改课表 / 备忘)<br>· 展示看板:http://「NAS-IP」:21873/board?id=「学生ID」(常亮看板)<br>· 超管入口:http://「NAS-IP」:21873/superadmin(管理学生列表 / 全局设置)<br>· 学生 ID 在超管创建学生时生成,后台可直接复制各个链接<br><br>📱 移动端支持<br>· 支持 PWA,浏览器"添加到主屏幕"生成 App 图标<br>· 桌面图标默认为学生头像,可在后台上传自定义<br>· 分享到微信自动生成图文卡片(需要 HTTPS 或反代)<br><br>💾 数据保存<br>· 全部数据(课表 / 备忘 / 附件 / 头像 / 管理员账号)保存在 /vol「N」/@appdata/class-schedule/<br>· 卸载时保留,重装自动恢复<br>· 备份就是拷贝这个目录<br><br>⚠️ 使用注意<br>· 家长后台和备忘的写接口不校验登录(仅 /superadmin 需要账号密码)<br>· 这是为了家里所有人都能改课表 / 加备忘的刻意设计<br>· 仅建议家庭内网 / 局域网使用,要暴露公网请自行套反代 + 鉴权
 maintainer=MRBANK
 maintainer_url=https://github.com/MRBANKE/class-schedule
+distributor=MRBANK
+distributor_url=https://club.fnnas.com/home.php?mod=space&uid=16259&do=profile&from=space
 source=thirdparty
 platform=all
 desktop_uidir=ui
