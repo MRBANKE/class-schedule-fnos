@@ -72,6 +72,6 @@ cp -r source/dist   fpk/app/server/dist
 
 ## License
 
-[MIT](LICENSE) © 2026 MRBANKE
+[MIT](LICENSE) © 2026 MRBANK
 
 源码许可协议见 [MRBANKE/class-schedule](https://github.com/MRBANKE/class-schedule/blob/main/LICENSE)。
