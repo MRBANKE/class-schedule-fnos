@@ -10,8 +10,10 @@
 ## 用户怎么装
 
 1. 到本仓库 [Releases](https://github.com/MRBANKE/class-schedule-fnos/releases) 下载最新 `class-schedule.fpk`
-2. 打开飞牛 fnOS 应用中心 → 右上角 **手动安装** → 选择下载好的 `.fpk` 文件
-3. 装好后点桌面 **课程表** 图标 → 首次访问会引导创建管理员账号
+2. 打开飞牛 fnOS 应用中心 → 右上角 **手动安装** → 选择下载好的 `.fpk` 文件(向导里可改服务端口,默认 21873)
+3. 装好后桌面出现两个图标:**课程表**(输入学生 ID 看课表)和 **课程表管理**(超管后台,仅飞牛管理员可见);首次访问会引导创建管理员账号
+
+桌面图标走飞牛**统一网关**(需已登录飞牛);看板常亮、微信分享、PWA 等免登录场景用向导里填的端口直连 `http://NAS-IP:端口/`。
 
 **仅建议家庭 / 内网使用**:课表和备忘的写接口不校验登录,这是刻意的设计(和 Docker 版一致)。
 
@@ -21,15 +23,15 @@
 class-schedule-fnos/
 ├── .github/workflows/fpk.yml   构建流水线:从源码仓库拉代码打成 .fpk
 └── fpk/                        FPK 打包骨架(fnpack build 的输入)
-    ├── manifest                应用元信息(端口 21873,依赖 nodejs_v22)
+    ├── manifest                应用元信息(端口由安装向导决定,依赖 nodejs_v22)
     ├── ICON.PNG / ICON_256.PNG 图标
-    ├── app/ui/{config,images/} 桌面入口 + 图标
+    ├── app/ui/{config,images/} 桌面入口 ×2(课程表 / 课程表管理,统一网关)+ 图标
     ├── app/server/             (不入库)构建时填入 server/*.mjs + dist/
-    ├── cmd/main                启停 + 状态,跑 node server/index.mjs
+    ├── cmd/main                启停 + 状态,跑 node server/index.mjs(TCP 端口 + 网关 socket 双监听)
     ├── cmd/{install,upgrade,uninstall,config}_{init,callback}
     ├── config/privilege        应用以专用 class_schedule 用户运行
     ├── config/resource         (空,数据存在 @appdata 自动保留)
-    └── wizard/install          安装向导欢迎页
+    └── wizard/{install,config} 安装向导(填服务端口)+ 安装后在应用设置里改端口
 ```
 
 ## 想自己发一版怎么做
@@ -60,9 +62,12 @@ cp -r source/server fpk/app/server/server
 cp -r source/dist   fpk/app/server/dist
 
 # 4. 打包
+chmod 755 fpk/cmd/* fpk/wizard/*     # 生命周期脚本必须可执行
 ./fnpack build --directory fpk
 # 产出 fpk/class-schedule.fpk
 ```
+
+要在飞牛开发者中心上传就必须是**签名包**,用 fnpack 1.3.x + 开发者证书打,且直接用 fnpack 的原始产物、不要 repack —— 详见 [fpk/README.md](fpk/README.md#签名上架--开发者中心上传必须)。
 
 ## 数据保存位置
 

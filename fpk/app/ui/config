@@ -4,10 +4,24 @@
       "title": "课程表",
       "icon": "images/icon_{0}.png",
       "type": "iframe",
-      "protocol": "http",
-      "port": "21873",
-      "url": "/",
+      "protocol": "",
+      "gatewayPrefix": "/app/class-schedule",
+      "gatewaySocket": "app.sock",
+      "url": "/app/class-schedule",
       "allUsers": true
+    },
+    "class-schedule.admin": {
+      "title": "课程表管理",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/class-schedule",
+      "gatewaySocket": "app.sock",
+      "url": "/app/class-schedule/superadmin",
+      "allUsers": false,
+      "control": {
+        "accessPerm": "readonly"
+      }
     }
   }
 }

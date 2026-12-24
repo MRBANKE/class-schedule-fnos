@@ -14,8 +14,12 @@ APP_ROOT="${TRIM_APPDEST}/server"
 # 服务器需要的环境变量,和 Docker 版对齐
 export NODE_ENV="production"
 export HOST="0.0.0.0"
-export PORT="${TRIM_SERVICE_PORT:-21873}"
+export PORT="${TRIM_SERVICE_PORT:-${wizard_port:-21873}}"
 export DATA_DIR="${TRIM_PKGVAR}"        # 数据目录:@appdata,卸载保留
+# 统一网关:服务除 TCP 端口外再监听安装目录下的 Unix Socket,
+# fnOS 网关把 /app/class-schedule/* 转发到这个 socket(见 app/ui/config)
+export TRIM_GATEWAY_PREFIX="/app/class-schedule"
+export TRIM_GATEWAY_SOCKET="${TRIM_APPDEST}/app.sock"
 export STATIC_DIR="${APP_ROOT}/dist"    # 前端构建产物
 export TZ="Asia/Shanghai"
 
@@ -42,6 +46,16 @@ case "$1" in
         fi
         if [ ! -d "$APP_ROOT" ]; then
             echo "App directory missing: $APP_ROOT" > "$TRIM_TEMP_LOGFILE"
+            exit 1
+        fi
+        case "$PORT" in
+            ''|*[!0-9]*)
+                echo "端口配置无效:$PORT。请在「应用设置 - 修改服务端口」里填 1024-65535 的数字端口。" > "$TRIM_TEMP_LOGFILE"
+                exit 1
+                ;;
+        esac
+        if [ "$PORT" -lt 1024 ] || [ "$PORT" -gt 65535 ]; then
+            echo "端口 $PORT 超出范围,请使用 1024-65535 之间的端口。" > "$TRIM_TEMP_LOGFILE"
             exit 1
         fi
         log "starting node server/index.mjs on port $PORT"
@@ -75,6 +89,7 @@ case "$1" in
             fi
         fi
         rm -f "$PID_FILE"
+        rm -f "${TRIM_GATEWAY_SOCKET:-${TRIM_APPDEST}/app.sock}"
         ;;
 
     status)
